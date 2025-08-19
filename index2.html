@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Collaboration Platform</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-out {
+            animation: fadeOut 0.3s ease-in forwards;
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.95); }
+        }
+        /* Custom scrollbar styles */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #9ca3af;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Auth Section (Landing Page) -->
+    <div id="auth-container" class="flex-grow flex items-center justify-center p-6">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full">
+            <h2 id="auth-title" class="text-3xl font-bold text-gray-900 text-center mb-6">Welcome Back!</h2>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-email" class="block text-gray-700 font-medium mb-1">Email</label>
+                    <input type="email" id="login-email" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-gray-700 font-medium mb-1">Password</label>
+                    <input type="password" id="login-password" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        Log In
+                    </button>
+                </div>
+            </form>
+
+            <!-- Sign Up Form (Initially hidden) -->
+            <form id="signup-form" class="space-y-4 hidden">
+                <div>
+                    <label for="signup-name" class="block text-gray-700 font-medium mb-1">Full Name</label>
+                    <input type="text" id="signup-name" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="signup-email" class="block text-gray-700 font-medium mb-1">Email</label>
+                    <input type="email" id="signup-email" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="signup-password" class="block text-gray-700 font-medium mb-1">Password</label>
+                    <input type="password" id="signup-password" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="signup-school" class="block text-gray-700 font-medium mb-1">Select Your School</label>
+                    <select id="signup-school" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <!-- Options will be populated by JavaScript -->
+                    </select>
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        Sign Up
+                    </button>
+                </div>
+            </form>
+
+            <!-- Toggle Buttons -->
+            <div class="text-center mt-6">
+                <p id="toggle-text" class="text-gray-600">Don't have an account? <a href="#" id="toggle-signup" class="text-indigo-600 font-medium hover:underline">Sign Up</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Section (Initially hidden) -->
+    <div id="dashboard-container" class="hidden flex-grow flex flex-col">
+        <!-- Header -->
+        <header class="bg-white shadow-lg p-4 sticky top-0 z-50">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-bold text-gray-800">STUDENT COLLABORATION PLATFORM</h1>
+                <div class="space-x-4 flex items-center">
+                    <button id="showUploadModal" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        <i class="fas fa-upload mr-2"></i>Upload Project
+                    </button>
+                    <button id="showSchoolsModal" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        Schools
+                    </button>
+                    <button id="logout-btn" class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content - Projects Grid -->
+        <main class="flex-grow container mx-auto p-6">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6">Explore Projects</h2>
+            <div id="projects-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Project cards will be injected here by JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Success/Error Message Box -->
+    <div id="message-box" class="fixed bottom-6 right-6 p-4 rounded-lg shadow-xl text-white transform transition-transform duration-300 hidden"></div>
+
+    <!-- Modals -->
+
+    <!-- Schools Modal -->
+    <div id="schools-modal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-2xl w-full animate-fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Available Schools</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-700 text-2xl font-semibold">&times;</button>
+            </div>
+            <ul id="schools-list" class="space-y-4">
+                <!-- School list will be injected here -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Project Detail Modal -->
+    <div id="project-detail-modal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-4xl w-full animate-fade-in overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-start mb-6">
+                <h3 id="project-title" class="text-3xl font-bold text-gray-900 pr-10"></h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-700 text-2xl font-semibold">&times;</button>
+            </div>
+            <div class="space-y-6">
+                <p id="project-description" class="text-gray-600 text-lg leading-relaxed"></p>
+                <div class="relative w-full h-80 bg-gray-200 rounded-lg overflow-hidden">
+                    <img id="project-image" src="" alt="Project image" class="w-full h-full object-cover">
+                </div>
+                <div class="flex items-center space-x-6 text-gray-500">
+                    <div class="flex items-center space-x-2">
+                        <button id="like-button" class="text-gray-400 hover:text-red-500 transition duration-200">
+                            <i class="fas fa-heart text-2xl"></i>
+                        </button>
+                        <span id="project-likes" class="font-medium text-lg"></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div id="rating-stars" class="flex space-x-1">
+                            <!-- Star icons will be injected here -->
+                        </div>
+                        <span id="project-rating" class="font-medium text-lg"></span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4 border-t pt-4">
+                    <div id="project-designer-avatar" class="w-12 h-12 bg-gray-300 rounded-full flex-shrink-0"></div>
+                    <div>
+                        <p class="text-gray-900 font-semibold text-lg">Designed by <span id="project-designer-name"></span></p>
+                        <button id="view-profile-btn" data-user-id="" class="text-indigo-600 hover:underline text-sm font-medium">View Profile</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div id="user-profile-modal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-xl w-full animate-fade-in">
+            <div class="flex justify-between items-start mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">User Profile</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-700 text-2xl font-semibold">&times;</button>
+            </div>
+            <div class="flex flex-col items-center text-center space-y-4">
+                <div id="user-profile-avatar" class="w-24 h-24 bg-gray-300 rounded-full flex items-center justify-center text-4xl text-white font-bold"></div>
+                <h4 id="user-profile-name" class="text-3xl font-bold text-gray-900"></h4>
+                <p id="user-profile-school" class="text-lg text-indigo-600 font-medium"></p>
+                <button id="message-user-btn" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-6 rounded-full shadow-lg transition duration-200 ease-in-out hidden">
+                    <i class="fas fa-comment-dots mr-2"></i>Message
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messaging Modal -->
+    <div id="messaging-modal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay" data-chat-type="private">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-xl w-full animate-fade-in flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="messaging-title" class="text-2xl font-bold text-gray-800"></h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-700 text-2xl font-semibold">&times;</button>
+            </div>
+            <div class="border rounded-lg p-4 h-96 overflow-y-auto mb-4 bg-gray-50 custom-scrollbar">
+                <div id="messages-container" class="space-y-4">
+                    <!-- Messages will be injected here -->
+                </div>
+            </div>
+            <!-- Image preview and input -->
+            <div id="image-preview-container" class="relative mb-2 hidden">
+                <img id="image-preview" src="" class="max-h-32 rounded-lg object-cover">
+                <button id="cancel-image-btn" class="absolute top-1 right-1 bg-red-500 text-white rounded-full h-6 w-6 flex items-center justify-center text-xs font-bold">&times;</button>
+            </div>
+            <div class="flex space-x-2 items-center">
+                <label for="image-upload-input" class="cursor-pointer text-gray-500 hover:text-gray-700 transition duration-200">
+                    <i class="fas fa-image text-2xl"></i>
+                </label>
+                <input type="file" id="image-upload-input" accept="image/*" class="hidden">
+                <input type="text" id="message-input" placeholder="Type your message..." class="flex-grow p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button id="send-message-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-lg shadow-md transition duration-200 ease-in-out">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Project Modal -->
+    <div id="upload-modal" class="fixed inset-0 z-[100] hidden items-center justify-center modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-xl w-full animate-fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Upload a New Project</h3>
+                <button class="close-modal-btn text-gray-500 hover:text-gray-700 text-2xl font-semibold">&times;</button>
+            </div>
+            <form id="upload-form" class="space-y-4">
+                <div>
+                    <label for="project-name" class="block text-gray-700 font-medium mb-1">Project Name</label>
+                    <input type="text" id="project-name" name="project-name" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="project-desc" class="block text-gray-700 font-medium mb-1">Description</label>
+                    <textarea id="project-desc" name="project-desc" rows="4" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div>
+                    <label for="project-img" class="block text-gray-700 font-medium mb-1">Image URL</label>
+                    <input type="url" id="project-img" name="project-img" placeholder="e.g. https://placehold.co/600x400" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-full shadow-lg transition duration-200 ease-in-out">
+                        Upload Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- MOCK DATABASE (IN-MEMORY DATA) ---
+        let users = [
+            { id: 1, name: 'Alice Smith', school: 'CUIB', avatar: 'https://placehold.co/150x150/1d4ed8/ffffff?text=AS', email: 'alice@cuib.com', password: 'password', likedProjects: [] },
+            { id: 2, name: 'Bob Johnson', school: 'BUIB', avatar: 'https://placehold.co/150x150/f59e0b/ffffff?text=BJ', email: 'bob@buib.com', password: 'password', likedProjects: [] },
+            { id: 3, name: 'Charlie Brown', school: 'UB', avatar: 'https://placehold.co/150x150/10b981/ffffff?text=CB', email: 'charlie@ub.com', password: 'password', likedProjects: [] },
+            { id: 4, name: 'Diana Miller', school: 'RHIMBS', avatar: 'https://placehold.co/150x150/ef4444/ffffff?text=DM', email: 'diana@rhimbs.com', password: 'password', likedProjects: [] },
+            { id: 5, name: 'Eva Davis', school: 'CUIB', avatar: 'https://placehold.co/150x150/3b82f6/ffffff?text=ED', email: 'eva@cuib.com', password: 'password', likedProjects: [] },
+            { id: 6, name: 'Frank White', school: 'BUIB', avatar: 'https://placehold.co/150x150/ca8a04/ffffff?text=FW', email: 'frank@buib.com', password: 'password', likedProjects: [] },
+        ];
+
+        let schools = ['CUIB', 'BUIB', 'UB', 'RHIMBS'];
+
+        let projects = [
+            { id: 101, title: 'Smart Farming IoT', description: 'A project to monitor and automate farm irrigation using IoT sensors and a mobile app.', image: 'https://placehold.co/600x400/94a3b8/ffffff?text=Smart+Farming', likes: 12, rating: 4.5, designerId: 1 },
+            { id: 102, title: 'E-commerce Redesign', description: 'A complete redesign of a local e-commerce platform for better user experience.', image: 'https://placehold.co/600x400/6b7280/ffffff?text=E-commerce+Design', likes: 25, rating: 4.8, designerId: 5 },
+            { id: 103, title: 'AI-Powered Chatbot', description: 'A natural language processing chatbot designed to assist with university admissions.', image: 'https://placehold.co/600x400/374151/ffffff?text=AI+Chatbot', likes: 30, rating: 5.0, designerId: 2 },
+            { id: 104, title: 'Sustainable Housing Design', description: 'Architectural designs for a low-cost, energy-efficient housing project.', image: 'https://placehold.co/600x400/4b5563/ffffff?text=Housing+Project', likes: 8, rating: 3.9, designerId: 3 },
+            { id: 105, title: 'Mobile Game Development', description: 'A fun and addictive mobile puzzle game developed using Unity.', image: 'https://placehold.co/600x400/111827/ffffff?text=Mobile+Game', likes: 50, rating: 4.9, designerId: 4 },
+        ];
+
+        // New mock data for school chat messages with unique message IDs
+        let schoolChats = {
+            'CUIB': [
+                { id: 1, senderId: 1, message: 'Hello CUIB students! Anyone working on a similar IoT project?' },
+                { id: 2, senderId: 5, message: 'I am! We should connect.' },
+                { id: 3, senderId: 1, message: 'What about you, Eva? What have you been working on?' },
+                { id: 4, senderId: 5, imageUrl: 'https://placehold.co/200x150/065f46/ffffff?text=My+latest+design' },
+                { id: 5, senderId: 1, message: 'That looks great! I need to share my progress too.' },
+            ],
+            'BUIB': [
+                { id: 6, senderId: 2, message: 'Hey BUIB, just wanted to share my new AI chatbot project!' },
+            ],
+            'UB': [],
+            'RHIMBS': []
+        };
+        
+        // --- GLOBAL STATE ---
+        let currentUser = null; // User is not logged in initially
+        let currentChatSchool = null; // To keep track of the current school chat
+
+        // --- DOM ELEMENTS ---
+        const authContainer = document.getElementById('auth-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+        const projectsContainer = document.getElementById('projects-container');
+        const schoolsModal = document.getElementById('schools-modal');
+        const schoolsList = document.getElementById('schools-list');
+        const projectDetailModal = document.getElementById('project-detail-modal');
+        const userProfileModal = document.getElementById('user-profile-modal');
+        const messagingModal = document.getElementById('messaging-modal');
+        const uploadModal = document.getElementById('upload-modal');
+        const messageBox = document.getElementById('message-box');
+        const messagesContainer = document.getElementById('messages-container');
+        const signupSchoolSelect = document.getElementById('signup-school');
+        const imageUploadInput = document.getElementById('image-upload-input');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const cancelImageBtn = document.getElementById('cancel-image-btn');
+        const messageInput = document.getElementById('message-input');
+
+        const authTitle = document.getElementById('auth-title');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const toggleText = document.getElementById('toggle-text');
+        
+        // --- HELPER FUNCTIONS ---
+        function showModal(modalElement) {
+            modalElement.classList.remove('hidden');
+            modalElement.classList.add('flex');
+            modalElement.querySelector('.animate-fade-in').classList.remove('animate-fade-out');
+        }
+
+        function hideModal(modalElement) {
+            modalElement.querySelector('.animate-fade-in').classList.add('animate-fade-out');
+            setTimeout(() => {
+                modalElement.classList.remove('flex');
+                modalElement.classList.add('hidden');
+                modalElement.querySelector('.animate-fade-in').classList.remove('animate-fade-out');
+            }, 300);
+        }
+
+        function showMessage(message, type = 'success') {
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden', 'bg-green-500', 'bg-red-500');
+            messageBox.classList.add(type === 'success' ? 'bg-green-500' : 'bg-red-500', 'animate-fade-in');
+            setTimeout(() => {
+                messageBox.classList.add('animate-fade-out');
+                setTimeout(() => {
+                    messageBox.classList.add('hidden');
+                    messageBox.classList.remove('animate-fade-out');
+                }, 300);
+            }, 3000);
+        }
+
+        function showDashboard() {
+            authContainer.classList.add('hidden');
+            dashboardContainer.classList.remove('hidden');
+            renderProjects(projects);
+            renderSchools();
+        }
+        
+        function showAuthPage() {
+            authContainer.classList.remove('hidden');
+            dashboardContainer.classList.add('hidden');
+            currentUser = null; // Clear logged-in user state
+            // Reset to login form
+            authTitle.textContent = 'Welcome Back!';
+            loginForm.classList.remove('hidden');
+            signupForm.classList.add('hidden');
+            toggleText.innerHTML = `Don't have an account? <a href="#" id="toggle-signup" class="text-indigo-600 font-medium hover:underline">Sign Up</a>`;
+        }
+
+        function populateSchoolDropdown() {
+            signupSchoolSelect.innerHTML = schools.map(school => `<option value="${school}">${school}</option>`).join('');
+        }
+        
+        /**
+         * Renders messages in the chat window, handling both text and images.
+         * Includes edit and delete options for the current user's messages.
+         * @param {Array} messageList The list of message objects to display.
+         */
+        function renderMessages(messageList) {
+            messagesContainer.innerHTML = ''; // Clear existing messages
+            if (messageList.length === 0) {
+                messagesContainer.innerHTML = `<p class="text-sm text-gray-500 text-center italic">No messages yet. Start the conversation!</p>`;
+                return;
+            }
+
+            messageList.forEach(msg => {
+                const sender = users.find(u => u.id === msg.senderId);
+                // Ensure there is a sender before rendering
+                if (!sender) return;
+
+                const isCurrentUser = currentUser && sender.id === currentUser.id;
+                
+                let contentHtml;
+                if (msg.imageUrl) {
+                    contentHtml = `<img src="${msg.imageUrl}" class="rounded-lg max-h-48 mt-2" alt="">`;
+                } else {
+                    contentHtml = `<p class="text-sm" data-message-id="${msg.id}">${msg.message}</p>`;
+                }
+
+                const messageHtml = `
+                    <div class="flex items-start ${isCurrentUser ? 'justify-end' : ''}" data-message-id="${msg.id}">
+                        ${!isCurrentUser ? `<img src="${sender.avatar}" alt="${sender.name}" class="w-8 h-8 rounded-full mr-2 flex-shrink-0">` : ''}
+                        <div class="group p-3 rounded-xl shadow-sm max-w-[80%] relative ${isCurrentUser ? 'bg-indigo-500 text-white rounded-br-none' : 'bg-gray-200 text-gray-800 rounded-bl-none'}">
+                            <span class="block font-semibold text-xs ${isCurrentUser ? 'text-indigo-200' : 'text-gray-500'} mb-1">${sender.name}</span>
+                            <div class="message-content">${contentHtml}</div>
+                            <!-- Options for current user's messages -->
+                            ${isCurrentUser ? `
+                                <div class="absolute top-0 -left-10 hidden group-hover:block">
+                                    <div class="dropdown-menu bg-white rounded-md shadow-md">
+                                        <button class="edit-message-btn block w-full text-left p-2 text-sm text-gray-700 hover:bg-gray-100 rounded-t-md" data-message-id="${msg.id}" data-message-text="${msg.message}">Edit</button>
+                                        <button class="delete-message-btn block w-full text-left p-2 text-sm text-gray-700 hover:bg-red-100 rounded-b-md" data-message-id="${msg.id}">Delete</button>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${isCurrentUser ? `<img src="${sender.avatar}" alt="${sender.name}" class="w-8 h-8 rounded-full ml-2 flex-shrink-0">` : ''}
+                    </div>
+                `;
+                messagesContainer.innerHTML += messageHtml;
+            });
+            messagesContainer.scrollTop = messagesContainer.scrollHeight; // Auto-scroll to the bottom
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderProjects(projectList) {
+            projectsContainer.innerHTML = ''; // Clear existing projects
+            projectList.forEach(project => {
+                const designer = users.find(u => u.id === project.designerId);
+                if (!designer) return; // Skip if designer not found
+                const projectCard = `
+                    <div class="bg-white rounded-lg shadow-xl overflow-hidden cursor-pointer hover:shadow-2xl transform hover:-translate-y-1 transition duration-300" data-project-id="${project.id}">
+                        <img src="${project.image}" alt="${project.title}" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">${project.title}</h3>
+                            <p class="text-sm text-gray-600 mb-4 truncate">${project.description}</p>
+                            <div class="flex justify-between items-center text-gray-500">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fas fa-heart ${currentUser && currentUser.likedProjects.includes(project.id) ? 'text-red-500' : 'text-gray-400'}"></i>
+                                    <span>${project.likes}</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <i class="fas fa-star text-yellow-400"></i>
+                                    <span>${project.rating}</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <img src="${designer.avatar}" alt="${designer.name}" class="w-8 h-8 rounded-full">
+                                    <span class="text-sm font-medium text-gray-800">${designer.name}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                projectsContainer.innerHTML += projectCard;
+            });
+        }
+
+        function renderSchools() {
+            schoolsList.innerHTML = '';
+            schools.forEach(school => {
+                const isUserSchool = currentUser && currentUser.school === school;
+                const buttonClass = isUserSchool 
+                    ? 'bg-indigo-500 hover:bg-indigo-600 text-white' 
+                    : 'bg-gray-400 cursor-not-allowed text-gray-200';
+                const schoolItem = `
+                    <li class="bg-gray-100 p-4 rounded-lg flex justify-between items-center">
+                        <span class="text-lg font-medium text-gray-800">${school}</span>
+                        <button class="explore-school-btn text-sm font-medium py-1 px-3 rounded-full ${buttonClass}" data-school-name="${school}" ${!isUserSchool ? 'disabled' : ''}>Explore</button>
+                    </li>
+                `;
+                schoolsList.innerHTML += schoolItem;
+            });
+        }
+
+        function populateProjectDetail(projectId) {
+            const project = projects.find(p => p.id == projectId);
+            if (!project) return;
+            const designer = users.find(u => u.id === project.designerId);
+            if (!designer) return;
+        
+            // Set the project ID on the modal container
+            projectDetailModal.dataset.projectId = projectId;
+
+            document.getElementById('project-title').textContent = project.title;
+            document.getElementById('project-description').textContent = project.description;
+            document.getElementById('project-image').src = project.image;
+            document.getElementById('project-likes').textContent = project.likes;
+            document.getElementById('project-designer-name').textContent = designer.name;
+            document.getElementById('project-designer-avatar').style.backgroundImage = `url(${designer.avatar})`;
+            document.getElementById('view-profile-btn').dataset.userId = designer.id;
+            
+            // Render star rating buttons
+            const ratingStarsContainer = document.getElementById('rating-stars');
+            ratingStarsContainer.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const star = document.createElement('button');
+                star.className = `rating-star text-2xl transition duration-100 ${i <= Math.round(project.rating) ? 'text-yellow-400' : 'text-gray-400'}`;
+                star.dataset.value = i;
+                star.innerHTML = `<i class="fas fa-star"></i>`;
+                ratingStarsContainer.appendChild(star);
+            }
+        
+            // Check if user has already liked this project to update the heart icon's color
+            const likeButton = document.getElementById('like-button');
+            const hasLiked = currentUser && currentUser.likedProjects.includes(project.id);
+            likeButton.querySelector('.fa-heart').classList.toggle('text-red-500', hasLiked);
+            likeButton.querySelector('.fa-heart').classList.toggle('text-gray-400', !hasLiked);
+
+            showModal(projectDetailModal);
+        }
+
+        function populateUserProfile(userId) {
+            const user = users.find(u => u.id == userId);
+            if (!user) return;
+            
+            document.getElementById('user-profile-avatar').style.backgroundImage = `url(${user.avatar})`;
+            document.getElementById('user-profile-name').textContent = user.name;
+            document.getElementById('user-profile-school').textContent = user.school;
+
+            const messageBtn = document.getElementById('message-user-btn');
+            // Allow messaging any user except themselves
+            if (currentUser && user.id !== currentUser.id) {
+                messageBtn.dataset.userId = user.id;
+                messageBtn.classList.remove('hidden');
+            } else {
+                messageBtn.classList.add('hidden');
+            }
+
+            hideModal(projectDetailModal);
+            showModal(userProfileModal);
+        }
+
+        function showPrivateMessagingModal(recipientId) {
+            const recipient = users.find(u => u.id == recipientId);
+            if (!recipient) return;
+            
+            document.getElementById('messaging-title').textContent = `Message ${recipient.name}`;
+            const sendBtn = document.getElementById('send-message-btn');
+            sendBtn.dataset.recipientId = recipientId;
+            sendBtn.dataset.schoolName = ''; // Clear school name
+            
+            // In a real app, you would fetch private messages here.
+            // For this prototype, we'll just show a placeholder.
+            messagesContainer.innerHTML = `<p class="text-sm text-gray-500 text-center italic">Start a new conversation with ${recipient.name}.</p>`;
+            
+            hideModal(userProfileModal);
+            showModal(messagingModal);
+        }
+
+        function showSchoolChatModal(schoolName) {
+            currentChatSchool = schoolName; // Set the current school
+            document.getElementById('messaging-title').textContent = `Chat - ${schoolName}`;
+            const sendBtn = document.getElementById('send-message-btn');
+            sendBtn.dataset.schoolName = schoolName;
+            sendBtn.dataset.recipientId = ''; // Clear recipient ID
+            
+            // Clear any previous image preview
+            imagePreview.src = '';
+            imagePreviewContainer.classList.add('hidden');
+
+            const chatMessages = schoolChats[schoolName] || [];
+            renderMessages(chatMessages);
+
+            hideModal(schoolsModal);
+            showModal(messagingModal);
+        }
+
+        function toggleAuthForm(e) {
+            e.preventDefault();
+            // This event listener is delegated to the parent, so we check the target's ID
+            if (e.target.id === 'toggle-signup') {
+                // Show Sign Up Form
+                authTitle.textContent = 'Create an Account';
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                toggleText.innerHTML = `Already have an account? <a href="#" id="toggle-login" class="text-indigo-600 font-medium hover:underline">Log In</a>`;
+                populateSchoolDropdown();
+            } else if (e.target.id === 'toggle-login') {
+                // Show Login Form
+                authTitle.textContent = 'Welcome Back!';
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                toggleText.innerHTML = `Don't have an account? <a href="#" id="toggle-signup" class="text-indigo-600 font-medium hover:underline">Sign Up</a>`;
+            }
+        }
+
+
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            showAuthPage();
+        });
+
+        // Event listener for the toggle links on the authentication page.
+        // We use event delegation on the auth container to handle clicks on dynamically
+        // created links without having to re-attach listeners.
+        authContainer.addEventListener('click', (e) => {
+            if (e.target.id === 'toggle-signup' || e.target.id === 'toggle-login') {
+                toggleAuthForm(e);
+            }
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                currentUser = user;
+                showMessage(`Welcome back, ${currentUser.name}!`, 'success');
+                showDashboard();
+            } else {
+                showMessage('Invalid email or password.', 'error');
+            }
+        });
+        
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const school = signupSchoolSelect.value;
+
+            // Simple validation and mock user creation
+            if (users.find(u => u.email === email)) {
+                showMessage('An account with this email already exists.', 'error');
+                return;
+            }
+
+            const newId = Math.max(...users.map(u => u.id)) + 1;
+            const newUser = {
+                id: newId,
+                name: name,
+                school: school,
+                avatar: `https://placehold.co/150x150/60a5fa/ffffff?text=${name.split(' ').map(n => n[0]).join('')}`,
+                email: email,
+                password: password,
+                likedProjects: []
+            };
+            users.push(newUser);
+            currentUser = newUser;
+            showMessage(`Account created! Welcome, ${currentUser.name}!`, 'success');
+            showDashboard();
+        });
+
+        // Dashboard buttons
+        document.getElementById('logout-btn').addEventListener('click', showAuthPage);
+        document.getElementById('showSchoolsModal').addEventListener('click', () => {
+            // Re-render schools list to reflect current user's school
+            renderSchools();
+            showModal(schoolsModal);
+        });
+        document.getElementById('showUploadModal').addEventListener('click', () => {
+            if (currentUser) {
+                showModal(uploadModal);
+            } else {
+                showMessage('You must be logged in to upload a project.', 'error');
+            }
+        });
+        
+        document.querySelectorAll('.close-modal-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const modal = e.target.closest('.modal-overlay');
+                hideModal(modal);
+            });
+        });
+
+        // Event listener for "Explore" button inside Schools Modal
+        schoolsList.addEventListener('click', (e) => {
+            const exploreBtn = e.target.closest('.explore-school-btn');
+            if (exploreBtn && currentUser && exploreBtn.dataset.schoolName === currentUser.school) {
+                showSchoolChatModal(exploreBtn.dataset.schoolName);
+            } else if (exploreBtn && currentUser && exploreBtn.dataset.schoolName !== currentUser.school) {
+                showMessage(`You can only access the chat for your school, ${currentUser.school}.`, 'error');
+            } else if (exploreBtn && !currentUser) {
+                showMessage('You must be logged in to access the school chat room.', 'error');
+            }
+        });
+
+        // Project Detail and Profile View
+        projectsContainer.addEventListener('click', (e) => {
+            const projectCard = e.target.closest('[data-project-id]');
+            if (projectCard) {
+                populateProjectDetail(projectCard.dataset.projectId);
+            }
+        });
+
+        document.getElementById('view-profile-btn').addEventListener('click', (e) => {
+            populateUserProfile(e.target.dataset.userId);
+        });
+
+        // Event listener for the heart icon inside the project detail modal
+        document.getElementById('like-button').addEventListener('click', () => {
+            const projectId = parseInt(projectDetailModal.dataset.projectId);
+            const project = projects.find(p => p.id === projectId);
+            const user = currentUser ? users.find(u => u.id === currentUser.id) : null;
+
+            if (!user) {
+                showMessage('You must be logged in to like a project.', 'error');
+                return;
+            }
+
+            if (project && !user.likedProjects.includes(projectId)) {
+                project.likes++;
+                user.likedProjects.push(projectId);
+                document.getElementById('project-likes').textContent = project.likes;
+                document.getElementById('like-button').querySelector('.fa-heart').classList.add('text-red-500');
+                document.getElementById('like-button').querySelector('.fa-heart').classList.remove('text-gray-400');
+                showMessage('Project liked successfully!', 'success');
+                renderProjects(projects);
+            } else if (user.likedProjects.includes(projectId)) {
+                showMessage('You have already liked this project.', 'error');
+            }
+        });
+
+        // Event listener for the star ratings inside the project detail modal
+        document.getElementById('rating-stars').addEventListener('click', (e) => {
+            const starButton = e.target.closest('.rating-star');
+            if (starButton) {
+                const rating = parseInt(starButton.dataset.value);
+                const projectId = parseInt(projectDetailModal.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+
+                if (project) {
+                    project.rating = rating;
+                    const ratingStars = document.querySelectorAll('#rating-stars .rating-star');
+                    ratingStars.forEach(star => {
+                        const starValue = parseInt(star.dataset.value);
+                        star.classList.toggle('text-yellow-400', starValue <= rating);
+                        star.classList.toggle('text-gray-400', starValue > rating);
+                    });
+                    document.getElementById('project-rating').textContent = rating;
+                    showMessage(`Project rated ${rating} stars!`, 'success');
+                    renderProjects(projects);
+                }
+            }
+        });
+
+        // Messaging
+        document.getElementById('message-user-btn').addEventListener('click', (e) => {
+            showPrivateMessagingModal(e.target.dataset.userId);
+        });
+        
+        // Image upload and preview logic
+        imageUploadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    imagePreview.src = event.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    // Disable text input when an image is selected
+                    messageInput.disabled = true; 
+                    messageInput.value = '';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Cancel image button
+        cancelImageBtn.addEventListener('click', () => {
+            imageUploadInput.value = ''; // Clear the file input
+            imagePreview.src = '';
+            imagePreviewContainer.classList.add('hidden');
+            messageInput.disabled = false; // Re-enable text input
+        });
+
+        document.getElementById('send-message-btn').addEventListener('click', (e) => {
+            const message = messageInput.value.trim();
+            const imageUrl = imagePreview.src;
+            
+            // Send if there's a text message or an image
+            if (message === '' && imageUrl === '') {
+                 showMessage('Please enter a message or select an image.', 'error');
+                 return;
+            }
+
+            const schoolName = e.target.dataset.schoolName;
+            const recipientId = e.target.dataset.recipientId;
+
+            if (schoolName) {
+                // School chat
+                const newId = Math.max(...schoolChats[schoolName].map(msg => msg.id), 0) + 1;
+                const newMessage = { id: newId, senderId: currentUser.id };
+                if (imageUrl !== '') {
+                    newMessage.imageUrl = imageUrl;
+                } else {
+                    newMessage.message = message;
+                }
+                
+                if (!schoolChats[schoolName]) {
+                    schoolChats[schoolName] = [];
+                }
+                schoolChats[schoolName].push(newMessage);
+                renderMessages(schoolChats[schoolName]);
+                showMessage(`Message sent to ${schoolName} chat!`);
+
+                // Clear input and image preview
+                messageInput.value = '';
+                imageUploadInput.value = '';
+                imagePreview.src = '';
+                imagePreviewContainer.classList.add('hidden');
+                messageInput.disabled = false;
+            } else if (recipientId) {
+                // Private message - still a mock for now
+                const recipient = users.find(u => u.id == recipientId);
+                const newMessageDiv = document.createElement('div');
+                const content = imageUrl ? `<img src="${imageUrl}" class="rounded-lg max-h-48">` : message;
+                newMessageDiv.innerHTML = `<div class="p-3 rounded-xl shadow-sm max-w-[80%] bg-indigo-500 text-white rounded-br-none"><p class="text-sm">${content}</p></div>`;
+                newMessageDiv.className = 'flex items-start justify-end';
+                messagesContainer.appendChild(newMessageDiv);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                showMessage(`Message sent to ${recipient.name}!`);
+
+                // Clear input and image preview
+                messageInput.value = '';
+                imageUploadInput.value = '';
+                imagePreview.src = '';
+                imagePreviewContainer.classList.add('hidden');
+                messageInput.disabled = false;
+            }
+        });
+        
+        // Project Upload
+        document.getElementById('upload-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('project-name').value;
+            const description = document.getElementById('project-desc').value;
+            const image = document.getElementById('project-img').value;
+
+            // Generate a new unique ID and add to mock data
+            const newId = Math.max(...projects.map(p => p.id)) + 1;
+            const newProject = {
+                id: newId,
+                title,
+                description,
+                image,
+                likes: 0,
+                rating: 0,
+                designerId: currentUser.id
+            };
+            projects.unshift(newProject); // Add to the beginning of the list
+
+            renderProjects(projects);
+            hideModal(uploadModal);
+            showMessage('Project uploaded successfully!', 'success');
+            document.getElementById('upload-form').reset();
+        });
+        
+        // Event listener for message editing and deletion buttons (using delegation)
+        messagesContainer.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.edit-message-btn');
+            const deleteBtn = e.target.closest('.delete-message-btn');
+            const saveEditBtn = e.target.closest('.save-edit-btn');
+            const cancelEditBtn = e.target.closest('.cancel-edit-btn');
+
+            if (editBtn) {
+                const messageId = parseInt(editBtn.dataset.messageId);
+                const messageText = editBtn.dataset.messageText;
+                const messageContentContainer = messagesContainer.querySelector(`[data-message-id="${messageId}"] .message-content`);
+
+                // Store the original content to revert if needed
+                const originalHtml = messageContentContainer.innerHTML;
+                messageContentContainer.dataset.originalHtml = originalHtml;
+
+                // Replace the message with an input field and action buttons
+                messageContentContainer.innerHTML = `
+                    <div class="flex flex-col space-y-2">
+                        <input type="text" class="edit-input w-full p-2 rounded-lg bg-gray-100 text-gray-800" value="${messageText}">
+                        <div class="flex space-x-2 justify-end mt-1">
+                            <button class="save-edit-btn bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1 rounded-full font-medium">Save</button>
+                            <button class="cancel-edit-btn bg-gray-400 hover:bg-gray-500 text-white text-xs px-3 py-1 rounded-full font-medium">Cancel</button>
+                        </div>
+                    </div>
+                `;
+                const editInput = messageContentContainer.querySelector('.edit-input');
+                editInput.focus();
+
+                // Add keydown listener to the new input field
+                editInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        const newText = editInput.value.trim();
+                        if (newText) {
+                            const messageIndex = schoolChats[currentChatSchool].findIndex(msg => msg.id === messageId);
+                            if (messageIndex !== -1) {
+                                schoolChats[currentChatSchool][messageIndex].message = newText;
+                                showMessage('Message updated successfully!', 'success');
+                                renderMessages(schoolChats[currentChatSchool]);
+                            }
+                        } else {
+                             // If the new text is empty, restore the original message
+                            messageContentContainer.innerHTML = messageContentContainer.dataset.originalHtml;
+                        }
+                    }
+                });
+            }
+
+            if (deleteBtn) {
+                const messageId = parseInt(deleteBtn.dataset.messageId);
+                const messageIndex = schoolChats[currentChatSchool].findIndex(msg => msg.id === messageId);
+                if (messageIndex !== -1) {
+                    schoolChats[currentChatSchool].splice(messageIndex, 1);
+                    showMessage('Message deleted successfully!', 'success');
+                    renderMessages(schoolChats[currentChatSchool]);
+                }
+            }
+            
+            if (saveEditBtn) {
+                const messageElement = saveEditBtn.closest('[data-message-id]');
+                const messageId = parseInt(messageElement.dataset.messageId);
+                const messageContentContainer = messageElement.querySelector('.message-content');
+                const editInput = messageContentContainer.querySelector('.edit-input');
+                const newText = editInput.value.trim();
+
+                if (newText) {
+                    const messageIndex = schoolChats[currentChatSchool].findIndex(msg => msg.id === messageId);
+                    if (messageIndex !== -1) {
+                        schoolChats[currentChatSchool][messageIndex].message = newText;
+                        showMessage('Message updated successfully!', 'success');
+                        renderMessages(schoolChats[currentChatSchool]);
+                    }
+                } else {
+                    // Revert to original content if text is empty
+                    messageContentContainer.innerHTML = messageContentContainer.dataset.originalHtml;
+                }
+            }
+
+            if (cancelEditBtn) {
+                const messageElement = cancelEditBtn.closest('[data-message-id]');
+                const messageContentContainer = messageElement.querySelector('.message-content');
+                // Revert to original content
+                messageContentContainer.innerHTML = messageContentContainer.dataset.originalHtml;
+            }
+        });
+
+    </script>
+</body>
+</html>
